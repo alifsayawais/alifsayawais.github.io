@@ -1,0 +1,386 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#101b35">
+<title>Bremen TerminRadar | Appointment Hub</title>
+<style>
+:root {
+  --bg:#f3f5fa; --card:#fff; --text:#17233c;
+  --muted:#718096; --blue:#315efb; --border:#e5e9f2;
+  --green:#16865b; --orange:#c27a18; --red:#c44949;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);
+  font-family:Inter,Arial,sans-serif}
+header{background:#101b35;color:white;padding:34px 20px}
+.container{max-width:1120px;margin:auto;padding:0 20px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:15px}
+.logo{font-size:23px;font-weight:800;letter-spacing:-.5px}
+.logo span{color:#7ea0ff}
+.location{font-size:13px;color:#c5d0e7}
+header h1{font-size:36px;margin:32px 0 8px}
+header p{color:#c5d0e7;margin:0;line-height:1.6}
+main{padding:28px 0 60px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:28px}
+.stat,.card,.panel{background:var(--card);border:1px solid var(--border);
+  border-radius:14px;padding:19px}
+.stat strong{font-size:27px;display:block;margin-bottom:5px}
+.stat small{color:var(--muted)}
+.section-title{display:flex;justify-content:space-between;
+  align-items:center;gap:12px;margin:28px 0 15px}
+h2{font-size:21px;margin:0}
+.filters{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}
+button,.btn{border:0;border-radius:9px;padding:10px 14px;
+  cursor:pointer;font-weight:650;font-size:13px}
+.filter{background:white;border:1px solid var(--border);color:var(--text)}
+.filter.active{background:var(--blue);color:white;border-color:var(--blue)}
+.search{width:100%;padding:13px 15px;border:1px solid var(--border);
+  border-radius:10px;font-size:14px;margin-bottom:15px}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}
+.card{display:flex;flex-direction:column;gap:10px}
+.card-top{display:flex;justify-content:space-between;align-items:center}
+.emoji{font-size:25px}
+.tag{font-size:11px;background:#edf1ff;color:#315efb;
+  padding:5px 8px;border-radius:20px;font-weight:700}
+.card h3{margin:0;font-size:17px}
+.card p{color:var(--muted);font-size:13px;line-height:1.5;margin:0}
+.card-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:auto;padding-top:7px}
+.primary{background:var(--blue);color:white;text-decoration:none}
+.secondary{background:#edf1f7;color:#273650;text-decoration:none}
+.btn{display:inline-flex;align-items:center;justify-content:center}
+.panel{margin-top:32px}
+.panel-intro{color:var(--muted);font-size:13px;line-height:1.5}
+.form-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+.field{display:flex;flex-direction:column;gap:6px}
+.field label{font-size:12px;font-weight:700;color:#526078}
+.field input,.field select,.field textarea{
+  padding:11px;border:1px solid var(--border);border-radius:8px;
+  font:inherit;font-size:13px;background:white;color:var(--text);width:100%
+}
+.field textarea{min-height:75px;resize:vertical}
+.full{grid-column:1/-1}
+.add-btn{background:var(--blue);color:white;padding:12px 18px}
+.tracker-list{display:flex;flex-direction:column;gap:10px;margin-top:18px}
+.tracker-item{border:1px solid var(--border);padding:14px;
+  border-radius:10px;display:flex;justify-content:space-between;
+  gap:15px;align-items:flex-start;background:#fff}
+.tracker-item h4{margin:0 0 6px}
+.tracker-item p{margin:3px 0;color:var(--muted);font-size:12px}
+.status{font-size:11px;font-weight:700;padding:5px 8px;border-radius:20px;
+  background:#edf1ff;color:#315efb;display:inline-block}
+.status.Booked{background:#e5f7ed;color:var(--green)}
+.status.Completed{background:#e5f7ed;color:var(--green)}
+.status.Cancelled{background:#ffeded;color:var(--red)}
+.status.Waiting{background:#fff4df;color:var(--orange)}
+.delete{background:#ffeded;color:var(--red)}
+.empty{text-align:center;color:var(--muted);padding:24px;font-size:13px}
+.backup{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+footer{text-align:center;padding:25px;color:var(--muted);font-size:12px}
+.notice{background:#fff8e9;border:1px solid #f4e3b9;color:#79571c;
+  padding:13px;border-radius:10px;font-size:12px;line-height:1.6;margin:15px 0}
+@media(max-width:650px){
+ header h1{font-size:29px}
+ .stats{gap:8px}
+ .stat{padding:13px}
+ .stat strong{font-size:22px}
+ .grid,.form-grid{grid-template-columns:1fr}
+ .tracker-item{flex-direction:column}
+ .full{grid-column:auto}
+}
+</style>
+</head>
+<body>
+
+<header>
+ <div class="container">
+  <div class="top">
+   <div class="logo">Bremen<span>TerminRadar</span></div>
+   <div class="location">📍 Bremen, Germany</div>
+  </div>
+  <h1>Your Bremen Appointment Hub.</h1>
+  <p>Find official appointment services, check booking portals and manage all your appointments in one place.</p>
+ </div>
+</header>
+
+<main class="container">
+ <div class="stats">
+  <div class="stat"><strong id="total">0</strong><small>My appointments</small></div>
+  <div class="stat"><strong id="booked">0</strong><small>Booked</small></div>
+  <div class="stat"><strong id="pending">0</strong><small>Pending / waiting</small></div>
+ </div>
+
+ <div class="section-title">
+  <h2>Official Bremen Services</h2>
+  <span class="tag">BREMEN ONLY</span>
+ </div>
+
+ <input class="search" id="search" placeholder="🔎 Search services...">
+
+ <div class="filters">
+  <button class="filter active" data-filter="All">All services</button>
+  <button class="filter" data-filter="Registration">Registration</button>
+  <button class="filter" data-filter="Driving">Driving & vehicles</button>
+  <button class="filter" data-filter="Documents">Documents</button>
+  <button class="filter" data-filter="Immigration">Immigration</button>
+ </div>
+
+ <div class="grid" id="services"></div>
+
+ <section class="panel" id="tracker">
+  <div class="section-title">
+   <h2>📅 My Appointment Tracker</h2>
+   <span class="tag">PERSONAL</span>
+  </div>
+  <p class="panel-intro">Save your requests and appointments here. Your data stays in this browser on this device.</p>
+
+  <form id="appointmentForm">
+   <div class="form-grid">
+    <div class="field">
+     <label>Service</label>
+     <select id="service" required>
+      <option value="">Select service</option>
+      <option>Anmeldung</option>
+      <option>Ummeldung</option>
+      <option>Abmeldung</option>
+      <option>Driving Licence</option>
+      <option>Vehicle Registration</option>
+      <option>Passport / ID</option>
+      <option>Immigration / Residence Permit</option>
+      <option>Naturalisation</option>
+      <option>Other</option>
+     </select>
+    </div>
+    <div class="field">
+     <label>Status</label>
+     <select id="status">
+      <option>Requested</option>
+      <option>Waiting</option>
+      <option>Booked</option>
+      <option>Completed</option>
+      <option>Cancelled</option>
+     </select>
+    </div>
+    <div class="field">
+     <label>Appointment date</label>
+     <input type="date" id="date">
+    </div>
+    <div class="field">
+     <label>Appointment time</label>
+     <input type="time" id="time">
+    </div>
+    <div class="field">
+     <label>Office / Location</label>
+     <input id="office" placeholder="e.g. BürgerServiceCenter Mitte">
+    </div>
+    <div class="field">
+     <label>Reference number</label>
+     <input id="reference" placeholder="Optional reference / Aktenzeichen">
+    </div>
+    <div class="field full">
+     <label>Notes</label>
+     <textarea id="notes" placeholder="Documents needed, email sent, confirmation details..."></textarea>
+    </div>
+    <div class="full">
+     <button class="add-btn" type="submit">+ Add appointment</button>
+    </div>
+   </div>
+  </form>
+
+  <div class="section-title">
+   <h2>Saved appointments</h2>
+   <span id="countLabel" class="tag">0 entries</span>
+  </div>
+  <div id="appointments" class="tracker-list"></div>
+
+  <div class="backup">
+   <button class="secondary" id="exportBtn">⬇ Export backup</button>
+   <button class="secondary" id="importBtn">⬆ Import backup</button>
+   <input type="file" id="importFile" accept=".json,application/json" hidden>
+  </div>
+  <p class="panel-intro">Tip: Export a backup regularly. Browser data can be lost if you clear site data or change devices.</p>
+ </section>
+
+ <div class="notice">
+  <strong>Important — Live availability:</strong> Appointment slots are controlled by the official Bremen portals. This page links to those portals but does not claim to have live slot data. Always confirm availability and requirements on the official website.
+ </div>
+</main>
+
+<footer>
+ Bremen TerminRadar · Independent appointment organiser · Not an official Bremen government website.
+</footer>
+
+<script>
+const services = [
+ {name:"Anmeldung",category:"Registration",icon:"🏠",
+  desc:"Register your new home in Bremen (Wohnsitz anmelden).",
+  url:"https://www.service.bremen.de/"},
+ {name:"Ummeldung",category:"Registration",icon:"📦",
+  desc:"Update your registered address after moving within Bremen.",
+  url:"https://www.service.bremen.de/"},
+ {name:"Abmeldung",category:"Registration",icon:"🚪",
+  desc:"Deregister your residence when moving away from Germany or where required.",
+  url:"https://www.service.bremen.de/"},
+ {name:"Driving Licence",category:"Driving",icon:"🚗",
+  desc:"Driving licence applications, exchange and other driving licence matters.",
+  url:"https://www.service.bremen.de/"},
+ {name:"Vehicle Registration",category:"Driving",icon:"🚘",
+  desc:"Vehicle registration, deregistration and related services.",
+  url:"https://www.service.bremen.de/"},
+ {name:"Passport & ID Card",category:"Documents",icon:"🪪",
+  desc:"Apply for or renew your German passport or identity card.",
+  url:"https://www.service.bremen.de/"},
+ {name:"Certificates & Documents",category:"Documents",icon:"📄",
+  desc:"Find Bürgeramt services for official certificates and documents.",
+  url:"https://www.service.bremen.de/"},
+ {name:"Residence Permit / Immigration",category:"Immigration",icon:"🛂",
+  desc:"Contact Migrationsamt Bremen for residence permits and immigration matters. Appointments are arranged by email or phone.",
+  url:"https://www.bremen.de/leben-in-bremen/auslaenderangelegenheiten"},
+ {name:"Naturalisation",category:"Immigration",icon:"🇩🇪",
+  desc:"Information and appointment requests for German citizenship.",
+  url:"https://www.bremen.de/leben-in-bremen/auslaenderangelegenheiten"}
+];
+
+let selectedFilter = "All";
+let appointments = JSON.parse(localStorage.getItem("bremenAppointments") || "[]");
+
+function renderServices(){
+ const query=document.getElementById("search").value.toLowerCase();
+ const filtered=services.filter(s=>
+  (selectedFilter==="All" || s.category===selectedFilter) &&
+  (s.name+" "+s.desc+" "+s.category).toLowerCase().includes(query)
+ );
+ document.getElementById("services").innerHTML=filtered.map(s=>`
+  <article class="card">
+   <div class="card-top">
+    <span class="emoji">${s.icon}</span>
+    <span class="tag">${s.category}</span>
+   </div>
+   <h3>${s.name}</h3>
+   <p>${s.desc}</p>
+   <div class="card-actions">
+    <a class="btn primary" href="${s.url}" target="_blank" rel="noopener">Official website ↗</a>
+    <button class="secondary" onclick="trackService('${s.name.replace(/'/g,"\\'")}')">+ Track</button>
+   </div>
+  </article>
+ `).join("") || '<div class="empty">No services found.</div>';
+}
+
+document.querySelectorAll(".filter").forEach(button=>{
+ button.addEventListener("click",()=>{
+  document.querySelectorAll(".filter").forEach(b=>b.classList.remove("active"));
+  button.classList.add("active");
+  selectedFilter=button.dataset.filter;
+  renderServices();
+ });
+});
+document.getElementById("search").addEventListener("input",renderServices);
+
+function trackService(name){
+ document.getElementById("service").value=name;
+ document.getElementById("tracker").scrollIntoView({behavior:"smooth"});
+}
+
+function save(){
+ localStorage.setItem("bremenAppointments",JSON.stringify(appointments));
+ renderAppointments();
+}
+
+document.getElementById("appointmentForm").addEventListener("submit",e=>{
+ e.preventDefault();
+ const entry={
+  id:Date.now(),
+  service:document.getElementById("service").value,
+  status:document.getElementById("status").value,
+  date:document.getElementById("date").value,
+  time:document.getElementById("time").value,
+  office:document.getElementById("office").value,
+  reference:document.getElementById("reference").value,
+  notes:document.getElementById("notes").value
+ };
+ appointments.push(entry);
+ save();
+ e.target.reset();
+});
+
+function renderAppointments(){
+ const container=document.getElementById("appointments");
+ document.getElementById("total").textContent=appointments.length;
+ document.getElementById("booked").textContent=appointments.filter(a=>a.status==="Booked").length;
+ document.getElementById("pending").textContent=appointments.filter(a=>["Requested","Waiting"].includes(a.status)).length;
+ document.getElementById("countLabel").textContent=appointments.length+" entries";
+
+ if(!appointments.length){
+  container.innerHTML='<div class="empty">No appointments yet. Add your first appointment above.</div>';
+  return;
+ }
+
+ container.innerHTML=appointments.slice().sort((a,b)=>(a.date||"9999").localeCompare(b.date||"9999")).map(a=>`
+  <div class="tracker-item">
+   <div>
+    <h4>${escapeHTML(a.service)}</h4>
+    <span class="status ${a.status}">${escapeHTML(a.status)}</span>
+    <p>📅 ${escapeHTML(a.date||"Date not set")} ${escapeHTML(a.time||"")}</p>
+    <p>📍 ${escapeHTML(a.office||"Location not specified")}</p>
+    <p>Reference: ${escapeHTML(a.reference||"—")}</p>
+    <p>${escapeHTML(a.notes||"")}</p>
+   </div>
+   <div style="display:flex;gap:6px;flex-wrap:wrap">
+    <button class="secondary" onclick="editStatus(${a.id})">Update</button>
+    <button class="delete" onclick="deleteAppointment(${a.id})">Delete</button>
+   </div>
+  </div>
+ `).join("");
+}
+
+function escapeHTML(value){
+ return String(value).replace(/[&<>"']/g,c=>({
+  "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+ }[c]));
+}
+
+function editStatus(id){
+ const a=appointments.find(x=>x.id===id);
+ if(!a)return;
+ const options=["Requested","Waiting","Booked","Completed","Cancelled"];
+ const next=prompt("Enter new status:\n"+options.join(", "),a.status);
+ if(next && options.includes(next)){
+  a.status=next;save();
+ }else if(next){alert("Invalid status.");}
+}
+
+function deleteAppointment(id){
+ if(confirm("Delete this appointment?")){
+  appointments=appointments.filter(a=>a.id!==id);save();
+ }
+}
+
+document.getElementById("exportBtn").addEventListener("click",()=>{
+ const blob=new Blob([JSON.stringify(appointments,null,2)],{type:"application/json"});
+ const url=URL.createObjectURL(blob);
+ const link=document.createElement("a");
+ link.href=url;link.download="bremen-appointments-backup.json";link.click();
+ URL.revokeObjectURL(url);
+});
+
+document.getElementById("importBtn").addEventListener("click",()=>{
+ document.getElementById("importFile").click();
+});
+document.getElementById("importFile").addEventListener("change",async e=>{
+ const file=e.target.files[0];if(!file)return;
+ try{
+  const data=JSON.parse(await file.text());
+  if(!Array.isArray(data))throw new Error("Invalid backup");
+  if(!confirm("Replace your current appointments with this backup?"))return;
+  appointments=data;save();alert("Backup imported successfully.");
+ }catch(err){alert("Could not import this file. Check the JSON backup.");}
+ e.target.value="";
+});
+
+renderServices();
+renderAppointments();
+</script>
+</body>
+</html>
