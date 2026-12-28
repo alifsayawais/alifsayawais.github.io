@@ -1,0 +1,219 @@
+import os, zipfile, textwrap
+
+base = "/mnt/data/weekly-planner"
+os.makedirs(base, exist_ok=True)
+
+html = r'''<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Weekly Friends Planner</title>
+<meta name="theme-color" content="#101827">
+<style>
+:root{color-scheme:dark;--bg:#0b1220;--panel:#131e30;--panel2:#1a2940;--line:#2a3a52;--text:#eef4fc;--muted:#9aabc1;--accent:#70e1bd;--danger:#ff8e9b}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(145deg,#0b1220,#101b2d);color:var(--text);font:15px/1.5 system-ui,-apple-system,Segoe UI,sans-serif}
+.wrap{max-width:1120px;margin:auto;padding:28px 18px 60px}.top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.brand{font-weight:800;letter-spacing:.08em}.pill{border:1px solid var(--line);border-radius:999px;padding:6px 11px;color:var(--muted);font-size:12px}
+h1{font-size:clamp(30px,5vw,48px);line-height:1.05;margin:30px 0 8px;letter-spacing:-.04em}.sub{color:var(--muted);margin:0 0 24px}
+.panel{background:rgba(19,30,48,.94);border:1px solid var(--line);border-radius:18px;padding:18px;margin:16px 0;box-shadow:0 12px 35px #0002}
+.row{display:flex;gap:12px;align-items:end;flex-wrap:wrap}.field{display:flex;flex-direction:column;gap:6px;flex:1;min-width:160px}label{font-size:12px;color:var(--muted)}
+input,select,button{font:inherit;border-radius:10px;border:1px solid var(--line);padding:11px 12px;background:#0d1727;color:var(--text);min-height:44px}
+button{cursor:pointer;background:var(--accent);color:#082019;border:0;font-weight:750}button.secondary{background:var(--panel2);color:var(--text);border:1px solid var(--line)}button.danger{background:#40212b;color:#ffd9de;border:1px solid #6b3541}button:disabled{opacity:.5;cursor:not-allowed}
+.status{color:var(--muted);font-size:13px;margin-top:10px}.status.error{color:var(--danger)}.status.ok{color:var(--accent)}
+.weekhead{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}.weekhead h2{margin:0;font-size:20px}
+.days{display:grid;grid-template-columns:repeat(7,minmax(145px,1fr));gap:10px;overflow-x:auto;padding-bottom:5px}
+.day{background:#0e1929;border:1px solid var(--line);border-radius:14px;padding:12px;min-height:190px;min-width:145px}
+.day.today{border-color:var(--accent)}.day h3{margin:0 0 3px;font-size:14px}.date{font-size:12px;color:var(--muted);margin-bottom:12px}
+.entry{border-left:3px solid var(--accent);background:#172a3a;border-radius:7px;padding:7px 8px;margin:7px 0;font-size:12px;overflow-wrap:anywhere}
+.entry.mine{border-left-color:#8ba9ff}.entry strong{display:block;font-size:12px}.empty{color:#71839b;font-size:12px}
+.formgrid{display:grid;grid-template-columns:repeat(4,minmax(130px,1fr));gap:10px}
+.legend{display:flex;gap:14px;flex-wrap:wrap;color:var(--muted);font-size:12px}.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--accent);margin-right:5px}.dot.mine{background:#8ba9ff}
+.notice{font-size:12px;color:var(--muted);line-height:1.55}.notice strong{color:var(--text)}
+@media(max-width:700px){.formgrid{grid-template-columns:1fr 1fr}.wrap{padding:18px 12px 40px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top"><div class="brand">WEEKLY<span style="color:var(--accent)">PLAN</span></div><div class="pill" id="connection">Connecting…</div></div>
+  <h1>When are we <span style="color:var(--accent)">free?</span></h1>
+  <p class="sub">A shared weekly planner for your group. Add your time slots and see everyone's availability.</p>
+
+  <section class="panel">
+    <div class="row">
+      <div class="field"><label for="name">YOUR NAME</label><input id="name" maxlength="32" placeholder="e.g. Awais"></div>
+      <div class="field"><label for="group">GROUP CODE</label><input id="group" maxlength="40" placeholder="e.g. weekend-friends"></div>
+      <button id="join">Join planner</button>
+    </div>
+    <div class="status" id="authStatus">Enter your name and the group code your friends use.</div>
+  </section>
+
+  <section class="panel">
+    <div class="weekhead">
+      <div><h2 id="weekLabel">This week</h2><div class="legend"><span><i class="dot mine"></i>Your entries</span><span><i class="dot"></i>Friends' entries</span></div></div>
+      <div class="row"><button class="secondary" id="prev">← Previous</button><button class="secondary" id="today">This week</button><button class="secondary" id="next">Next →</button></div>
+    </div>
+    <div class="days" id="days" style="margin-top:16px"></div>
+  </section>
+
+  <section class="panel">
+    <h2 style="margin:0 0 14px">Add your availability</h2>
+    <div class="formgrid">
+      <div class="field"><label for="date">DATE</label><input type="date" id="date"></div>
+      <div class="field"><label for="start">FROM</label><input type="time" id="start" value="18:00"></div>
+      <div class="field"><label for="end">UNTIL</label><input type="time" id="end" value="21:00"></div>
+      <div class="field"><label for="note">NOTE (OPTIONAL)</label><input id="note" maxlength="70" placeholder="e.g. after work"></div>
+    </div>
+    <div class="row" style="margin-top:12px"><button id="add" disabled>Add availability</button><span class="status" id="saveStatus">Join a group first.</span></div>
+  </section>
+
+  <section class="panel">
+    <h2 style="margin:0 0 8px">Your entries</h2>
+    <div id="mine" class="empty">Your availability will appear here.</div>
+  </section>
+
+  <section class="panel notice">
+    <strong>Privacy and access note:</strong> This starter uses anonymous Firebase sign-in. The group code selects a shared room; it is not a secure password. Anyone who knows a room code and opens the site can potentially view that room. Firestore rules restrict each signed-in browser to editing its own record, but anonymous sign-in does not prove a person's real identity. For stronger private group access, add a trusted server-side invite-code check before sharing sensitive schedules.
+  </section>
+</div>
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js";
+import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-auth.js";
+import { getFirestore, doc, setDoc, onSnapshot, collection, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyBv3DbwtI-XG3AmDWZcM1NIli3N9sPQbw0",
+  authDomain: "friends-weekly-planner.firebaseapp.com",
+  projectId: "friends-weekly-planner",
+  storageBucket: "friends-weekly-planner.firebasestorage.app",
+  messagingSenderId: "934602497134",
+  appId: "1:934602497134:web:cd182a46095c7a2182da7f",
+  measurementId: "G-D0G3EPCPX5"
+};
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+const $ = id => document.getElementById(id);
+let user = null, groupId = "", displayName = "", records = [], unsubscribe = null;
+let weekOffset = 0;
+const dateKey = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+const mondayOf = d => { const x = new Date(d); x.setHours(0,0,0,0); x.setDate(x.getDate() - ((x.getDay()+6)%7)); return x; };
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function setStatus(id,msg,type=""){ $(id).textContent=msg; $(id).className="status "+type; }
+onAuthStateChanged(auth, u => { user=u; $("connection").textContent=u?"Connected anonymously":"Connecting…"; $("join").disabled=!u; });
+signInAnonymously(auth).catch(e=>{ $("connection").textContent="Connection error"; setStatus("authStatus",e.message,"error"); });
+
+$("join").addEventListener("click", async()=>{
+  if(!user) return;
+  displayName=$("name").value.trim(); groupId=$("group").value.trim().toLowerCase().replace(/[^a-z0-9_-]/g,"-");
+  if(!displayName || !groupId){setStatus("authStatus","Enter both your name and a group code.","error");return;}
+  $("group").value=groupId;
+  localStorage.setItem("plannerName",displayName); localStorage.setItem("plannerGroup",groupId);
+  if(unsubscribe) unsubscribe();
+  $("add").disabled=false;
+  setStatus("authStatus",`Joined ${groupId}. Loading shared availability…`,"ok");
+  const col=collection(db,"groups",groupId,"members");
+  unsubscribe=onSnapshot(col,snap=>{
+    records=snap.docs.map(d=>({uid:d.id,...d.data()}));
+    render();
+    setStatus("authStatus",`Joined ${groupId} · ${records.length} member record(s) loaded.`,"ok");
+  },e=>setStatus("authStatus",e.message,"error"));
+});
+$("name").value=localStorage.getItem("plannerName")||"";
+$("group").value=localStorage.getItem("plannerGroup")||"";
+$("add").addEventListener("click",async()=>{
+  if(!user||!groupId) return;
+  const date=$("date").value, start=$("start").value, end=$("end").value, note=$("note").value.trim();
+  if(!date||!start||!end||start>=end){setStatus("saveStatus","Choose a date and a valid time range.","error");return;}
+  const old=records.find(r=>r.uid===user.uid);
+  const entries=[...(old?.entries||[]),{id:crypto.randomUUID(),date,start,end,note}];
+  try{
+    await setDoc(doc(db,"groups",groupId,"members",user.uid),{name:displayName,entries,updatedAt:serverTimestamp()});
+    $("note").value="";setStatus("saveStatus","Availability saved and shared.","ok");
+  }catch(e){setStatus("saveStatus",e.message,"error");}
+});
+async function removeEntry(id){
+  const old=records.find(r=>r.uid===user.uid); if(!old)return;
+  const entries=old.entries.filter(e=>e.id!==id);
+  try{await setDoc(doc(db,"groups",groupId,"members",user.uid),{name:displayName,entries,updatedAt:serverTimestamp()});}
+  catch(e){setStatus("saveStatus",e.message,"error");}
+}
+function render(){
+  const start=mondayOf(new Date());start.setDate(start.getDate()+weekOffset*7);
+  const end=new Date(start);end.setDate(end.getDate()+6);
+  $("weekLabel").textContent=`${start.toLocaleDateString(undefined,{day:"numeric",month:"short"})} – ${end.toLocaleDateString(undefined,{day:"numeric",month:"short",year:"numeric"})}`;
+  const today=dateKey(new Date()); const days=[];
+  for(let i=0;i<7;i++){const d=new Date(start);d.setDate(start.getDate()+i);const key=dateKey(d);
+    const entries=records.flatMap(r=>(r.entries||[]).filter(e=>e.date===key).map(e=>({...e,name:r.name||"Friend",uid:r.uid}))).sort((a,b)=>a.start.localeCompare(b.start));
+    days.push(`<div class="day ${key===today?"today":""}"><h3>${d.toLocaleDateString(undefined,{weekday:"long"})}</h3><div class="date">${d.toLocaleDateString(undefined,{day:"numeric",month:"short"})}</div>${entries.length?entries.map(e=>`<div class="entry ${e.uid===user?.uid?"mine":""}"><strong>${esc(e.name)}</strong>${esc(e.start)}–${esc(e.end)}${e.note?`<br>${esc(e.note)}`:""}</div>`).join(""):'<div class="empty">No availability yet</div>'}</div>`);
+  }
+  $("days").innerHTML=days.join("");
+  const mine=records.find(r=>r.uid===user?.uid);
+  const entries=(mine?.entries||[]).slice().sort((a,b)=>(a.date+a.start).localeCompare(b.date+b.start));
+  $("mine").innerHTML=entries.length?entries.map(e=>`<div class="entry mine" style="display:flex;justify-content:space-between;gap:10px;align-items:center"><span><strong>${esc(e.date)} · ${esc(e.start)}–${esc(e.end)}</strong>${esc(e.note||"")}</span><button class="danger" style="min-height:32px;padding:5px 9px" data-remove="${esc(e.id)}">Delete</button></div>`).join(""):'<span class="empty">No entries yet.</span>';
+  $("mine").querySelectorAll("[data-remove]").forEach(b=>b.addEventListener("click",()=>removeEntry(b.dataset.remove)));
+}
+$("prev").onclick=()=>{weekOffset--;render()};$("next").onclick=()=>{weekOffset++;render()};$("today").onclick=()=>{weekOffset=0;render()};
+$("date").value=dateKey(new Date());
+</script>
+</body>
+</html>
+'''
+
+rules = r'''rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    match /groups/{groupId}/members/{userId} {
+      // Any signed-in anonymous user who knows the group ID can read its members.
+      allow read: if signedIn();
+
+      // A user can create/update/delete only their own member document.
+      allow create, update: if signedIn()
+        && request.auth.uid == userId
+        && request.resource.data.keys().hasOnly(['name', 'entries', 'updatedAt'])
+        && request.resource.data.name is string
+        && request.resource.data.name.size() > 0
+        && request.resource.data.name.size() <= 32
+        && request.resource.data.entries is list
+        && request.resource.data.entries.size() <= 100;
+
+      allow delete: if signedIn() && request.auth.uid == userId;
+    }
+  }
+}'''
+
+readme = """# Weekly Friends Planner
+
+## Files
+- `index.html` — the GitHub Pages website
+- `firestore.rules` — Firestore security rules
+
+## Firebase setup
+1. Firebase Console → Authentication → Sign-in method → enable **Anonymous**.
+2. Firebase Console → Firestore Database → create a database.
+3. Firestore → Rules → paste `firestore.rules` and Publish.
+4. Ensure the Firebase web app configuration in `index.html` matches your project.
+5. Upload `index.html` to the root of `alifsayawais.github.io` (or rename it `weekly-plan.html`).
+6. Commit and push. Open `https://alifsayawais.github.io/` or `https://alifsayawais.github.io/weekly-plan.html`.
+
+## How friends use it
+Everyone opens the same page, enters the same group code and their own display name, then adds time ranges. Availability updates live.
+
+## Important security limitation
+The group code is a room identifier, **not a secure password**. Anonymous sign-in means anyone can create a browser identity. Anyone who knows a room code can read that room's entries. Each anonymous UID can edit only its own record. Do not use this for sensitive schedules. A genuinely private invite-code gate requires trusted server-side validation (for example Cloud Functions or another backend).
+
+The Firebase web config is intended to be included in client-side web apps. Never place service-account credentials or private server keys in this repository.
+"""
+open(os.path.join(base,"index.html"),"w",encoding="utf-8").write(html)
+open(os.path.join(base,"firestore.rules"),"w",encoding="utf-8").write(rules)
+open(os.path.join(base,"README.md"),"w",encoding="utf-8").write(readme)
+zip_path="/mnt/data/weekly-planner-github.zip"
+with zipfile.ZipFile(zip_path,"w",zipfile.ZIP_DEFLATED) as z:
+    for fn in ["index.html","firestore.rules","README.md"]:
+        z.write(os.path.join(base,fn),arcname=fn)
+print("Created:", os.path.join(base,"index.html"), zip_path)
