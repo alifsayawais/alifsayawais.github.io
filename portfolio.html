@@ -1,257 +1,36 @@
-from pathlib import Path
-import zipfile, textwrap
-
-base = Path("/mnt/data/awais-embedded-portfolio")
-base.mkdir(parents=True, exist_ok=True)
-
-html = r'''<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="Muhammad Awais — Embedded Systems Engineer building firmware, connected devices, embedded Linux systems and intelligent automation.">
-  <meta name="theme-color" content="#0b1220">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0b1020" />
+  <meta name="description" content="Muhammad Awais — Embedded Systems Engineer building embedded, robotics, IoT and edge AI products." />
   <title>Muhammad Awais | Embedded Systems Engineer</title>
   <style>
-    :root {
-      --bg:#0b1220; --panel:#111c2e; --panel2:#142238; --text:#edf3fb;
-      --muted:#a9b8cb; --line:rgba(180,203,231,.15); --accent:#6ee7c2;
-      --accent2:#78a9ff; --shadow:0 20px 60px rgba(0,0,0,.24);
-      --max:1120px;
-    }
-    *{box-sizing:border-box}
-    html{scroll-behavior:smooth;scroll-padding-top:82px}
-    body{margin:0;background:radial-gradient(ellipse at 80% 0%,rgba(64,120,190,.16),transparent 34%),var(--bg);color:var(--text);font:16px/1.65 Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
-    a{color:inherit;text-decoration:none}
-    button{font:inherit}
-    .wrap{width:min(var(--max),calc(100% - 44px));margin:auto}
-    .nav{position:sticky;top:0;z-index:10;background:rgba(11,18,32,.84);backdrop-filter:blur(16px);border-bottom:1px solid var(--line)}
-    .nav-inner{height:72px;display:flex;align-items:center;justify-content:space-between}
-    .brand{font-weight:800;letter-spacing:-.04em;font-size:1.08rem}
-    .brand span{color:var(--accent)}
-    .links{display:flex;gap:25px;align-items:center;color:var(--muted);font-size:.92rem}
-    .links a:hover,.links a.active{color:var(--accent)}
-    .menu{display:none;background:none;border:1px solid var(--line);color:var(--text);border-radius:10px;padding:8px 11px}
-    .hero{padding:104px 0 84px;display:grid;grid-template-columns:1.2fr .8fr;gap:55px;align-items:center}
-    .eyebrow{display:inline-flex;align-items:center;gap:9px;color:var(--accent);font-size:.83rem;font-weight:700;letter-spacing:.13em;text-transform:uppercase}
-    .dot{width:8px;height:8px;background:var(--accent);border-radius:50%;box-shadow:0 0 16px var(--accent)}
-    h1{font-size:clamp(2.8rem,6vw,5.25rem);line-height:1.04;letter-spacing:-.065em;margin:20px 0}
-    h1 em{font-style:normal;color:var(--accent)}
-    .lead{font-size:1.16rem;color:var(--muted);max-width:660px}
-    .actions{display:flex;gap:13px;flex-wrap:wrap;margin-top:30px}
-    .btn{display:inline-flex;align-items:center;justify-content:center;gap:9px;padding:12px 19px;border-radius:11px;font-weight:750;border:1px solid var(--line);transition:.2s}
-    .btn.primary{background:var(--accent);color:#082019;border-color:var(--accent)}
-    .btn:hover{transform:translateY(-2px);box-shadow:var(--shadow)}
-    .hero-card{background:linear-gradient(145deg,rgba(110,231,194,.12),rgba(120,169,255,.07)),var(--panel);border:1px solid var(--line);border-radius:24px;padding:26px;box-shadow:var(--shadow);position:relative;overflow:hidden}
-    .hero-card:before{content:"";position:absolute;width:220px;height:220px;border:1px solid rgba(110,231,194,.18);border-radius:50%;right:-85px;top:-85px;box-shadow:0 0 0 25px rgba(110,231,194,.035),0 0 0 55px rgba(110,231,194,.025)}
-    .terminal{font: .84rem/1.9 ui-monospace,SFMono-Regular,Consolas,monospace;color:#c5d5e8;position:relative}
-    .terminal .bar{display:flex;gap:7px;margin-bottom:22px}
-    .terminal .bar i{width:9px;height:9px;border-radius:50%;background:#60738d}
-    .terminal .bar i:first-child{background:#ff7f7f}.terminal .bar i:nth-child(2){background:#f4c66b}.terminal .bar i:nth-child(3){background:#6ee7c2}
-    .terminal .key{color:var(--accent)}.terminal .val{color:#91b7ff}
-    .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:24px}
-    .stat{padding:15px 12px;border:1px solid var(--line);border-radius:13px;background:rgba(255,255,255,.025)}
-    .stat strong{display:block;font-size:1.35rem;color:var(--accent)}
-    .stat span{font-size:.76rem;color:var(--muted)}
-    section{padding:75px 0}
-    .section-head{display:flex;justify-content:space-between;align-items:end;gap:24px;margin-bottom:30px}
-    .kicker{color:var(--accent);text-transform:uppercase;letter-spacing:.14em;font-size:.76rem;font-weight:800}
-    h2{font-size:clamp(2rem,4vw,3rem);line-height:1.12;letter-spacing:-.045em;margin:8px 0 0}
-    .section-intro{max-width:500px;color:var(--muted);margin:0}
-    .about-grid{display:grid;grid-template-columns:1.1fr .9fr;gap:22px}
-    .panel{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:25px}
-    .panel p{color:var(--muted);margin:0 0 14px}
-    .panel p:last-child{margin-bottom:0}
-    .focus-list{display:grid;gap:13px}
-    .focus{display:flex;gap:13px;align-items:flex-start}
-    .icon{width:36px;height:36px;display:grid;place-items:center;flex:none;border-radius:10px;background:rgba(110,231,194,.1);color:var(--accent);font-weight:800}
-    .focus strong{display:block}.focus small{color:var(--muted)}
-    .skills{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
-    .skill-card{padding:20px;border:1px solid var(--line);border-radius:16px;background:var(--panel)}
-    .skill-card h3{margin:0 0 12px;font-size:1rem}
-    .tags{display:flex;flex-wrap:wrap;gap:7px}
-    .tag{font-size:.78rem;color:#c4d2e3;border:1px solid var(--line);padding:5px 9px;border-radius:8px;background:rgba(255,255,255,.025)}
-    .projects{display:grid;grid-template-columns:repeat(2,1fr);gap:18px}
-    .project{padding:25px;background:linear-gradient(150deg,rgba(120,169,255,.055),transparent 50%),var(--panel);border:1px solid var(--line);border-radius:18px;display:flex;flex-direction:column;min-height:270px}
-    .project-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:17px}
-    .project-type{color:var(--accent);font-size:.75rem;font-weight:800;text-transform:uppercase;letter-spacing:.1em}
-    .project-num{color:#71839b;font: .8rem ui-monospace,monospace}
-    .project h3{font-size:1.25rem;line-height:1.3;margin:0 0 10px}
-    .project p{color:var(--muted);font-size:.93rem;margin:0 0 18px}
-    .project .tags{margin-top:auto}
-    .timeline{display:grid;gap:16px}
-    .job{display:grid;grid-template-columns:190px 1fr;gap:22px;padding:23px 0;border-bottom:1px solid var(--line)}
-    .job:last-child{border:0}
-    .date{color:var(--accent);font-size:.84rem;font-weight:750}
-    .job h3{margin:0;font-size:1.1rem}.company{color:var(--muted);font-size:.92rem;margin:3px 0 10px}
-    .job ul{margin:0;padding-left:19px;color:var(--muted);font-size:.92rem}
-    .job li{margin:4px 0}
-    .edu{display:grid;grid-template-columns:1fr 1fr;gap:16px}
-    .edu-card h3{margin:0 0 6px}.edu-card .meta{color:var(--accent);font-size:.84rem;font-weight:700}.edu-card p{color:var(--muted);margin:8px 0 0;font-size:.92rem}
-    .contact{background:linear-gradient(120deg,rgba(110,231,194,.1),rgba(120,169,255,.08));border:1px solid var(--line);border-radius:22px;padding:36px;display:flex;justify-content:space-between;align-items:center;gap:25px}
-    .contact h2{margin-bottom:10px}.contact p{color:var(--muted);margin:0;max-width:600px}
-    footer{padding:35px 0;color:#8292a8;font-size:.84rem;border-top:1px solid var(--line);margin-top:70px}
-    .footer-inner{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
-    @media(max-width:850px){.hero{grid-template-columns:1fr;padding-top:75px}.hero-card{max-width:600px}.skills{grid-template-columns:repeat(2,1fr)}.about-grid{grid-template-columns:1fr}.section-head{display:block}.section-intro{margin-top:12px}}
-    @media(max-width:620px){.wrap{width:min(100% - 30px,var(--max))}.links{display:none;position:absolute;top:72px;left:0;right:0;background:#0d1728;padding:18px 22px 22px;flex-direction:column;align-items:flex-start;border-bottom:1px solid var(--line)}.links.open{display:flex}.menu{display:block}.hero{padding:65px 0 55px;gap:35px}.stats{grid-template-columns:1fr 1fr 1fr}.stat strong{font-size:1.1rem}.skills,.projects,.edu{grid-template-columns:1fr}.job{grid-template-columns:1fr;gap:7px}.contact{padding:25px;display:block}.contact .btn{margin-top:20px}section{padding:55px 0}}
+    :root{--bg:#080d19;--panel:#10192b;--panel2:#0d1525;--text:#edf3ff;--muted:#a3b1c8;--line:rgba(160,184,220,.16);--accent:#65e4c2;--blue:#77a9ff;--max:1120px}
+    *{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:84px}body{margin:0;background:radial-gradient(ellipse at 75% 0%,rgba(50,103,158,.18),transparent 38%),var(--bg);color:var(--text);font:16px/1.65 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}a{color:inherit;text-decoration:none}.wrap{width:min(var(--max),calc(100% - 44px));margin:auto}.nav{position:sticky;top:0;z-index:10;background:rgba(8,13,25,.82);backdrop-filter:blur(16px);border-bottom:1px solid var(--line)}.navin{height:72px;display:flex;align-items:center;justify-content:space-between}.brand{font-weight:800;letter-spacing:.08em}.brand span{color:var(--accent)}.links{display:flex;gap:26px;color:var(--muted);font-size:14px}.links a:hover,.links a.active{color:var(--accent)}.menu{display:none;background:none;border:1px solid var(--line);color:var(--text);border-radius:9px;padding:8px 11px;font-size:20px}
+    .hero{padding:105px 0 92px;display:grid;grid-template-columns:1.35fr .65fr;gap:54px;align-items:center;min-height:570px}.eyebrow{color:var(--accent);font-size:13px;font-weight:700;letter-spacing:.16em;text-transform:uppercase}.hero h1{font-size:clamp(42px,6vw,72px);line-height:1.04;letter-spacing:-.055em;margin:18px 0}.hero h1 em{font-style:normal;color:var(--accent)}.lead{max-width:680px;color:var(--muted);font-size:18px}.actions{display:flex;gap:13px;flex-wrap:wrap;margin-top:30px}.btn{display:inline-flex;align-items:center;justify-content:center;gap:9px;padding:12px 19px;border-radius:10px;font-weight:700;font-size:14px;border:1px solid var(--line);transition:.2s}.btn.primary{background:var(--accent);color:#061410;border-color:var(--accent)}.btn:hover{transform:translateY(-2px);border-color:var(--accent)}.hero-card{border:1px solid var(--line);border-radius:22px;padding:25px;background:linear-gradient(145deg,rgba(25,42,66,.9),rgba(12,20,35,.95));box-shadow:0 24px 70px rgba(0,0,0,.24)}.orb{height:190px;border-radius:16px;background:radial-gradient(circle at 50% 45%,rgba(101,228,194,.25),transparent 32%),linear-gradient(135deg,#142b3b,#10182b);display:grid;place-items:center;margin-bottom:20px}.orb svg{width:120px;height:120px}.statline{display:flex;justify-content:space-between;padding:11px 0;border-top:1px solid var(--line);font-size:14px}.statline span:first-child{color:var(--muted)}
+    section{padding:78px 0;border-top:1px solid var(--line)}.section-head{margin-bottom:34px}.kicker{color:var(--accent);font-size:12px;font-weight:800;letter-spacing:.16em;text-transform:uppercase}.section-head h2{font-size:clamp(30px,4vw,43px);letter-spacing:-.04em;margin:8px 0}.section-head p{color:var(--muted);max-width:680px;margin:0}.about-grid{display:grid;grid-template-columns:1fr 1fr;gap:24px}.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:25px}.panel h3{margin:0 0 10px;font-size:19px}.panel p{margin:0;color:var(--muted)}.tags{display:flex;flex-wrap:wrap;gap:9px;margin-top:20px}.tag{border:1px solid var(--line);background:rgba(255,255,255,.025);color:#c6d3e8;border-radius:999px;padding:6px 11px;font-size:12px}
+    .projects{display:grid;grid-template-columns:repeat(2,1fr);gap:18px}.project{background:linear-gradient(145deg,var(--panel),var(--panel2));border:1px solid var(--line);border-radius:16px;padding:25px;transition:.22s}.project:hover{transform:translateY(-4px);border-color:rgba(101,228,194,.55)}.project-top{display:flex;justify-content:space-between;align-items:center;color:var(--accent);font-size:12px;font-weight:800;letter-spacing:.08em}.project h3{font-size:21px;margin:16px 0 8px}.project p{color:var(--muted);margin:0}.project .tags{margin-top:18px}
+    .timeline{position:relative;margin-left:8px;padding-left:28px;border-left:1px solid rgba(101,228,194,.35)}.job{position:relative;padding:0 0 32px}.job:last-child{padding-bottom:0}.job:before{content:"";position:absolute;left:-34px;top:7px;width:11px;height:11px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 5px rgba(101,228,194,.1)}.job h3{margin:0;font-size:19px}.job .meta{color:var(--accent);font-size:13px;margin:4px 0 8px}.job p{margin:0;color:var(--muted)}
+    .skillgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:13px}.skill{padding:17px;border-radius:12px;background:var(--panel);border:1px solid var(--line);font-weight:650;font-size:14px}.skill small{display:block;color:var(--muted);font-weight:400;margin-top:4px}.edu{display:grid;grid-template-columns:1fr 1fr;gap:18px}.edu .panel .meta{color:var(--accent);font-size:13px;margin:5px 0 8px}
+    .contact{display:grid;grid-template-columns:1.2fr .8fr;gap:25px;align-items:center}.contact h2{font-size:clamp(32px,4vw,48px);line-height:1.1;letter-spacing:-.04em;margin:10px 0 14px}.contact p{color:var(--muted);max-width:570px}.contact-links{display:grid;gap:12px}.contact-link{display:flex;align-items:center;gap:13px;padding:16px;border:1px solid var(--line);border-radius:12px;background:var(--panel);transition:.2s}.contact-link:hover{border-color:var(--accent);transform:translateX(3px)}.contact-link .ico{width:38px;height:38px;display:grid;place-items:center;border-radius:10px;background:rgba(101,228,194,.1);color:var(--accent);font-weight:800}.contact-link small{display:block;color:var(--muted)}footer{padding:25px 0;color:var(--muted);font-size:13px;border-top:1px solid var(--line)}footer .wrap{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+    @media(max-width:800px){.hero{grid-template-columns:1fr;padding:75px 0;gap:35px}.hero-card{max-width:480px}.skillgrid{grid-template-columns:repeat(2,1fr)}.contact{grid-template-columns:1fr}.links{display:none;position:absolute;top:71px;left:0;right:0;padding:18px 22px;background:#0b1220;border-bottom:1px solid var(--line);flex-direction:column;gap:15px}.links.open{display:flex}.menu{display:block}}
+    @media(max-width:580px){.wrap{width:min(100% - 30px,var(--max))}.projects,.about-grid,.edu{grid-template-columns:1fr}section{padding:60px 0}.hero h1{font-size:44px}.lead{font-size:16px}.skillgrid{gap:9px}.skill{padding:13px;font-size:13px}}
   </style>
 </head>
 <body>
-  <header class="nav">
-    <div class="wrap nav-inner">
-      <a class="brand" href="#home">AWAIS<span>.</span></a>
-      <nav class="links" id="navlinks">
-        <a href="#about">About</a><a href="#skills">Skills</a><a href="#projects">Projects</a><a href="#experience">Experience</a><a href="#contact">Contact</a>
-      </nav>
-      <button class="menu" id="menu" aria-label="Toggle navigation">Menu</button>
-    </div>
-  </header>
-
+  <header class="nav"><div class="wrap navin"><a class="brand" href="#home">AWAIS<span>.</span></a><nav class="links" id="navLinks"><a href="#about">About</a><a href="#projects">Projects</a><a href="#experience">Experience</a><a href="#skills">Skills</a><a href="#contact">Contact</a></nav><button class="menu" id="menuBtn" aria-label="Toggle navigation" aria-expanded="false">☰</button></div></header>
   <main>
-    <div class="wrap hero" id="home">
-      <div>
-        <div class="eyebrow"><span class="dot"></span> Embedded Systems Engineer · Bremen, Germany</div>
-        <h1>I build the systems<br>that connect <em>ideas</em><br>to the real world.</h1>
-        <p class="lead">I’m Muhammad Awais — an embedded systems engineer focused on firmware, connected hardware, embedded Linux, and intelligent automation. I work across the product stack, from low-level interfaces and electronics to computer vision and system integration.</p>
-        <div class="actions">
-          <a class="btn primary" href="#projects">Explore my work <span>↗</span></a>
-          <a class="btn" href="#contact">Get in touch</a>
-        </div>
-      </div>
-      <aside class="hero-card" aria-label="Engineering profile">
-        <div class="terminal">
-          <div class="bar"><i></i><i></i><i></i></div>
-          <div><span class="key">const</span> engineer = {</div>
-          <div>&nbsp;&nbsp;name: <span class="val">"Muhammad Awais"</span>,</div>
-          <div>&nbsp;&nbsp;role: <span class="val">"Embedded Systems Engineer"</span>,</div>
-          <div>&nbsp;&nbsp;location: <span class="val">"Bremen, Germany"</span>,</div>
-          <div>&nbsp;&nbsp;focus: [</div>
-          <div>&nbsp;&nbsp;&nbsp;&nbsp;<span class="val">"Firmware"</span>, <span class="val">"IoT"</span>,</div>
-          <div>&nbsp;&nbsp;&nbsp;&nbsp;<span class="val">"Embedded Linux"</span>,</div>
-          <div>&nbsp;&nbsp;&nbsp;&nbsp;<span class="val">"Computer Vision"</span></div>
-          <div>&nbsp;&nbsp;]</div>
-          <div>};</div>
-          <div style="margin-top:18px;color:#6ee7c2">▶ Ready to engineer what’s next_</div>
-        </div>
-        <div class="stats">
-          <div class="stat"><strong>4+</strong><span>Years in embedded</span></div>
-          <div class="stat"><strong>HW + SW</strong><span>Product perspective</span></div>
-          <div class="stat"><strong>EU</strong><span>Based in Germany</span></div>
-        </div>
-      </aside>
-    </div>
-
-    <section id="about">
-      <div class="wrap">
-        <div class="section-head"><div><div class="kicker">01 / About</div><h2>Engineering across<br>the whole stack.</h2></div><p class="section-intro">I enjoy solving problems where hardware, firmware, connectivity, and software meet.</p></div>
-        <div class="about-grid">
-          <div class="panel">
-            <p>My work spans microcontroller firmware, wireless IoT devices, embedded Linux platforms, electronics prototyping, and computer-vision-enabled automation.</p>
-            <p>I’m comfortable moving between datasheets, schematics, C/C++ code, Linux terminals, Python tooling, and system-level debugging. I value practical engineering: reliable devices, maintainable code, and solutions that work outside the lab.</p>
-            <p>Based in Bremen, Germany, I collaborate on product development from early prototypes through integration and testing.</p>
-          </div>
-          <div class="panel focus-list">
-            <div class="focus"><div class="icon">01</div><div><strong>Firmware & embedded software</strong><small>MCU drivers, RTOS, bootloaders, peripheral interfaces</small></div></div>
-            <div class="focus"><div class="icon">02</div><div><strong>Connected devices & IoT</strong><small>GNSS, NB-IoT, BLE, MQTT, sensor systems</small></div></div>
-            <div class="focus"><div class="icon">03</div><div><strong>Embedded Linux & edge AI</strong><small>Raspberry Pi, Jetson, Python, camera pipelines</small></div></div>
-            <div class="focus"><div class="icon">04</div><div><strong>Hardware & integration</strong><small>Prototyping, PCB collaboration, bring-up, validation</small></div></div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <section id="skills">
-      <div class="wrap">
-        <div class="section-head"><div><div class="kicker">02 / Technical toolkit</div><h2>Tools I work with.</h2></div><p class="section-intro">A practical mix of low-level development, connected hardware, and application-side integration.</p></div>
-        <div class="skills">
-          <div class="skill-card"><h3>Firmware & MCU</h3><div class="tags"><span class="tag">C / C++</span><span class="tag">STM32</span><span class="tag">ARM Cortex-M</span><span class="tag">ESP32</span><span class="tag">FreeRTOS</span><span class="tag">Bootloaders</span><span class="tag">PlatformIO</span></div></div>
-          <div class="skill-card"><h3>Connectivity & IoT</h3><div class="tags"><span class="tag">GNSS</span><span class="tag">NB-IoT</span><span class="tag">BLE</span><span class="tag">MQTT</span><span class="tag">UART</span><span class="tag">SPI</span><span class="tag">I²C</span><span class="tag">RS-485</span></div></div>
-          <div class="skill-card"><h3>Embedded Linux</h3><div class="tags"><span class="tag">Raspberry Pi</span><span class="tag">NVIDIA Jetson</span><span class="tag">Linux</span><span class="tag">Python</span><span class="tag">PyQt</span><span class="tag">OpenCV</span><span class="tag">ONNX Runtime</span></div></div>
-          <div class="skill-card"><h3>Engineering & Tools</h3><div class="tags"><span class="tag">Electronics prototyping</span><span class="tag">PCB design collaboration</span><span class="tag">Git</span><span class="tag">CI/CD</span><span class="tag">Docker</span><span class="tag">Debugging</span><span class="tag">System integration</span></div></div>
-        </div>
-      </div>
-    </section>
-
-    <section id="projects">
-      <div class="wrap">
-        <div class="section-head"><div><div class="kicker">03 / Selected work</div><h2>Projects & applications.</h2></div><p class="section-intro">Examples of embedded products and cross-disciplinary systems I’ve contributed to.</p></div>
-        <div class="projects">
-          <article class="project"><div class="project-top"><span class="project-type">Robotics · Computer vision</span><span class="project-num">P / 01</span></div><h3>Vision-Guided Robotic Welding System</h3><p>Developed a camera-to-robot workflow using Python image acquisition, IR illumination control, weld-seam detection, and camera-to-robot calibration. Integrated measured poses with a PyBullet simulation and a FANUC RMI web interface for robot status and motion data.</p><div class="tags"><span class="tag">Jetson</span><span class="tag">Python</span><span class="tag">OpenCV</span><span class="tag">PyBullet</span><span class="tag">FANUC RMI</span></div></article>
-          <article class="project"><div class="project-top"><span class="project-type">IoT · Environmental sensing</span><span class="project-num">P / 02</span></div><h3>Remote Weather Monitoring Device</h3><p>Worked on an outdoor monitoring platform combining a Raspberry Pi, ESP32-based supervision, environmental and infrared temperature sensing, cellular connectivity, and a solar-powered battery system.</p><div class="tags"><span class="tag">Raspberry Pi</span><span class="tag">ESP32</span><span class="tag">SIM7070G</span><span class="tag">Sensors</span><span class="tag">Power management</span></div></article>
-          <article class="project"><div class="project-top"><span class="project-type">Connected product · Firmware</span><span class="project-num">P / 03</span></div><h3>GNSS & NB-IoT Smart Collar</h3><p>Contributed to low-power tracking-device firmware based on ARM Cortex-M platforms, integrating GNSS and cellular communication, external flash storage, and embedded development workflows.</p><div class="tags"><span class="tag">ARM Cortex-M0</span><span class="tag">GNSS</span><span class="tag">NB-IoT</span><span class="tag">W25Q16JV</span><span class="tag">PlatformIO</span></div></article>
-          <article class="project"><div class="project-top"><span class="project-type">Industrial · Monitoring</span><span class="project-num">P / 04</span></div><h3>Industrial Monitoring & Control Interfaces</h3><p>Built and integrated embedded monitoring solutions including a Raspberry Pi and Qt operator panel, RTSP-to-UDP video streaming tools, and an STM32-based multi-gas alarm with RS-485 and MQTT communication.</p><div class="tags"><span class="tag">STM32</span><span class="tag">Raspberry Pi</span><span class="tag">Qt / PyQt</span><span class="tag">FFmpeg</span><span class="tag">MQTT</span></div></article>
-        </div>
-      </div>
-    </section>
-
-    <section id="experience">
-      <div class="wrap">
-        <div class="section-head"><div><div class="kicker">04 / Experience</div><h2>Where I’ve contributed.</h2></div><p class="section-intro">Experience across connected products, embedded platforms, and industrial systems.</p></div>
-        <div class="panel timeline">
-          <div class="job"><div class="date">Jan 2025 — Present</div><div><h3>Embedded Systems Engineer</h3><div class="company">GedonSoft GmbH · Bremen, Germany</div><ul><li>Develop embedded hardware and software for AI camera devices and IoT monitoring products.</li><li>Work across prototyping, sensor integration, device connectivity, and system-level development.</li><li>Contribute to a product ecosystem spanning edge devices, computer vision, and connected applications.</li></ul></div></div>
-          <div class="job"><div class="date">Apr 2023 — Apr 2024</div><div><h3>Embedded Firmware Engineer</h3><div class="company">Oxeltech GmbH · Remote, Germany</div><ul><li>Developed firmware for GNSS and NB-IoT tracking devices using ARM Cortex-M microcontrollers.</li><li>Integrated communication modules, external flash memory, and low-power device functionality.</li><li>Worked with PlatformIO-based development and CI/CD workflows.</li></ul></div></div>
-          <div class="job"><div class="date">Sep 2022 — Apr 2023</div><div><h3>Embedded Systems Engineer</h3><div class="company">Maanz AI · Lahore, Pakistan</div><ul><li>Worked with microcontroller peripherals including GPIO, UART, timers, and LIN.</li><li>Contributed to startup code, linker configuration, bootloader development, and FreeRTOS-based systems.</li></ul></div></div>
-          <div class="job"><div class="date">2021 — 2022</div><div><h3>Embedded Systems Engineer</h3><div class="company">EMI Fusion · Pakistan</div><ul><li>Developed Raspberry Pi-based Qt interfaces and video-streaming tools.</li><li>Worked on STM32 monitoring and alarm systems, industrial communication, and PLC-related monitoring.</li></ul></div></div>
-        </div>
-      </div>
-    </section>
-
-    <section id="education">
-      <div class="wrap">
-        <div class="section-head"><div><div class="kicker">05 / Education</div><h2>Academic foundation.</h2></div></div>
-        <div class="edu">
-          <div class="panel edu-card"><div class="meta">2024 — Present</div><h3>M.Sc. Control, Microsystems & Microelectronics</h3><div class="company">University of Bremen · Germany</div><p>Graduate studies focused on control, microsystems, and microelectronics.</p></div>
-          <div class="panel edu-card"><div class="meta">2017 — 2021</div><h3>B.Sc. Electrical Engineering</h3><div class="company">HITEC University · Taxila, Pakistan</div><p>Foundation in electrical engineering, electronics, communication systems, and embedded technologies.</p></div>
-        </div>
-      </div>
-    </section>
-
-    <section id="contact">
-      <div class="wrap">
-        <div class="contact">
-          <div><div class="kicker">06 / Contact</div><h2>Let’s build something reliable.</h2><p>Open to discussing embedded firmware, connected products, edge devices, and engineering collaborations.</p></div>
-          <div class="actions">
-            <a class="btn primary" href="https://github.com/alifsayawais" target="_blank" rel="noopener">GitHub ↗</a>
-            <!-- Replace # with your LinkedIn profile URL when ready. -->
-            <a class="btn" href="#" id="linkedin-link">LinkedIn ↗</a>
-          </div>
-        </div>
-      </div>
-    </section>
+    <div class="wrap hero" id="home"><div><div class="eyebrow">Embedded Systems · Robotics · IoT · Edge AI</div><h1>I build the systems that connect <em>ideas</em> to the real world.</h1><p class="lead">I'm Muhammad Awais, an Embedded Systems Engineer based in Bremen, Germany. I work across firmware, hardware, embedded Linux, connected devices and computer vision.</p><div class="actions"><a class="btn primary" href="#projects">Explore my work ↗</a><a class="btn" href="#contact">Get in touch</a></div></div><aside class="hero-card"><div class="orb"><svg viewBox="0 0 120 120" fill="none" aria-hidden="true"><rect x="28" y="28" width="64" height="64" rx="9" stroke="#65e4c2" stroke-width="2"/><rect x="42" y="42" width="36" height="36" rx="4" stroke="#77a9ff" stroke-width="2"/><path d="M60 8v20M60 92v20M8 60h20M92 60h20M24 24l14 14M82 82l14 14M96 24 82 38M38 82 24 96" stroke="#65e4c2" stroke-width="2" stroke-linecap="round"/><circle cx="60" cy="60" r="7" fill="#65e4c2"/></svg></div><div class="statline"><span>Based in</span><strong>Bremen, Germany</strong></div><div class="statline"><span>Focus</span><strong>Embedded & Connected Systems</strong></div><div class="statline"><span>Approach</span><strong>From prototype to product</strong></div></aside></div>
+    <section id="about"><div class="wrap"><div class="section-head"><div class="kicker">01 / About</div><h2>Engineering across the stack.</h2><p>I enjoy solving practical engineering problems where electronics, firmware and software meet.</p></div><div class="about-grid"><article class="panel"><h3>What I do</h3><p>Develop embedded firmware and connected products, integrate sensors and communication modules, bring up hardware, and build Linux-based edge applications. My work spans low-level microcontroller development through to computer-vision-enabled systems.</p></article><article class="panel"><h3>How I work</h3><p>Hands-on product development: understanding requirements, prototyping, debugging hardware and firmware, integrating subsystems, and validating the complete system in real-world conditions.</p><div class="tags"><span class="tag">Firmware</span><span class="tag">Hardware</span><span class="tag">Embedded Linux</span><span class="tag">System Integration</span></div></article></div></div></section>
+    <section id="projects"><div class="wrap"><div class="section-head"><div class="kicker">02 / Selected work</div><h2>Projects & applications.</h2><p>A selection of embedded, robotics and connected-device work from my engineering experience.</p></div><div class="projects"><article class="project"><div class="project-top"><span>ROBOTICS · COMPUTER VISION</span><span>01</span></div><h3>Vision-Guided Robotic Welding System</h3><p>Camera-based weld-seam detection and robot integration, connecting real-world image measurements with robot simulation and control interfaces.</p><div class="tags"><span class="tag">Python</span><span class="tag">Jetson</span><span class="tag">OpenCV</span><span class="tag">PyBullet</span><span class="tag">FANUC RMI</span></div></article><article class="project"><div class="project-top"><span>IOT · LOW POWER</span><span>02</span></div><h3>Solar-Powered Weather Monitoring Device</h3><p>Outdoor monitoring platform integrating environmental and infrared temperature sensing, cellular connectivity, battery management and remote device supervision.</p><div class="tags"><span class="tag">Raspberry Pi</span><span class="tag">ESP32</span><span class="tag">SIM7070G</span><span class="tag">Solar Power</span></div></article><article class="project"><div class="project-top"><span>TRACKING · CONNECTIVITY</span><span>03</span></div><h3>GNSS & NB-IoT Smart Tracking Collar</h3><p>Embedded tracking-device development using GNSS and cellular IoT connectivity, with attention to low-power operation and hardware integration.</p><div class="tags"><span class="tag">ARM Cortex-M</span><span class="tag">GNSS</span><span class="tag">NB-IoT</span><span class="tag">Embedded C</span></div></article><article class="project"><div class="project-top"><span>INDUSTRIAL · EMBEDDED</span><span>04</span></div><h3>Industrial Monitoring Systems</h3><p>Embedded monitoring and operator-interface solutions involving sensor acquisition, industrial communication, alarms and data transport.</p><div class="tags"><span class="tag">STM32</span><span class="tag">Raspberry Pi</span><span class="tag">RS-485</span><span class="tag">MQTT</span><span class="tag">PyQt</span></div></article></div></div></section>
+    <section id="experience"><div class="wrap"><div class="section-head"><div class="kicker">03 / Experience</div><h2>Professional journey.</h2><p>Experience developing firmware, hardware and complete embedded products across different application areas.</p></div><div class="timeline"><article class="job"><h3>Embedded Systems Engineer · GedonSoft GmbH</h3><div class="meta">Bremen, Germany · Jan 2025 – Present</div><p>Embedded product development, AI camera devices, weather-monitoring hardware, sensor integration and prototyping.</p></article><article class="job"><h3>Embedded Firmware Engineer · Oxeltech GmbH</h3><div class="meta">Remote, Berlin · Apr 2023 – Apr 2024</div><p>Firmware and hardware development for GNSS and NB-IoT tracking devices, including low-power embedded platforms and cellular modules.</p></article><article class="job"><h3>Embedded Developer · Maanz AI</h3><div class="meta">Lahore, Pakistan · Sep 2022 – Apr 2023</div><p>Microcontroller peripheral development, bootloader work, FreeRTOS and embedded software fundamentals.</p></article><article class="job"><h3>Embedded Systems Engineer · EMI Fusion</h3><div class="meta">Pakistan · 2021 – 2022</div><p>Industrial monitoring, Raspberry Pi operator interfaces, video streaming and STM32-based alarm systems.</p></article></div></div></section>
+    <section id="skills"><div class="wrap"><div class="section-head"><div class="kicker">04 / Technical toolkit</div><h2>Tools I work with.</h2><p>Core technologies used across firmware, electronics, connected devices and edge computing.</p></div><div class="skillgrid"><div class="skill">C / C++<small>Embedded firmware</small></div><div class="skill">Python<small>Automation & applications</small></div><div class="skill">STM32 / ARM<small>Microcontrollers</small></div><div class="skill">ESP32<small>Connected devices</small></div><div class="skill">FreeRTOS<small>Real-time systems</small></div><div class="skill">Embedded Linux<small>Linux-based products</small></div><div class="skill">Raspberry Pi<small>Edge & prototyping</small></div><div class="skill">NVIDIA Jetson<small>Edge AI & vision</small></div><div class="skill">PCB Design<small>Hardware development</small></div><div class="skill">GNSS / NB-IoT<small>Wireless connectivity</small></div><div class="skill">MQTT / IoT<small>Device communication</small></div><div class="skill">OpenCV<small>Computer vision</small></div></div></div></section>
+    <section id="education"><div class="wrap"><div class="section-head"><div class="kicker">05 / Education</div><h2>Academic background.</h2></div><div class="edu"><article class="panel"><h3>M.Sc. Control, Microsystems and Microelectronics</h3><div class="meta">University of Bremen · Germany</div><p>Graduate studies focused on control systems, microsystems and microelectronics.</p></article><article class="panel"><h3>B.Sc. Electrical Engineering</h3><div class="meta">HITEC University · Taxila, Pakistan · 2017–2021</div><p>Undergraduate foundation in electrical and electronic engineering.</p></article></div></div></section>
+    <section id="contact"><div class="wrap contact"><div><div class="kicker">06 / Contact</div><h2>Have an embedded project in mind?</h2><p>I'm interested in engineering challenges involving embedded systems, firmware, connected devices, robotics and edge AI. Feel free to connect or get in touch.</p><div class="actions"><a class="btn primary" href="https://de.linkedin.com/in/alifsayawais" target="_blank" rel="noopener noreferrer">Connect on LinkedIn ↗</a></div></div><div class="contact-links"><a class="contact-link" href="https://de.linkedin.com/in/alifsayawais" target="_blank" rel="noopener noreferrer"><span class="ico">in</span><span><strong>LinkedIn</strong><small>linkedin.com/in/alifsayawais</small></span><span style="margin-left:auto;color:var(--accent)">↗</span></a><a class="contact-link" href="https://github.com/alifsayawais" target="_blank" rel="noopener noreferrer"><span class="ico">⌘</span></a></div></div></section>
   </main>
-  <footer><div class="wrap footer-inner"><span>© <span id="year"></span> Muhammad Awais. Built with HTML, CSS & JavaScript.</span><span>Bremen, Germany · Embedded Systems Engineer</span></div></footer>
-  <script>
-    document.getElementById('year').textContent = new Date().getFullYear();
-    const menu = document.getElementById('menu');
-    const links = document.getElementById('navlinks');
-    menu.addEventListener('click', () => links.classList.toggle('open'));
-    links.querySelectorAll('a').forEach(a => a.addEventListener('click', () => links.classList.remove('open')));
-  </script>
+  <footer><div class="wrap"><span>© <span id="year"></span> Muhammad Awais</span><span>Designed & built with a focus on engineering.</span></div></footer>
+  <script>const menuBtn=document.getElementById('menuBtn');const navLinks=document.getElementById('navLinks');menuBtn.addEventListener('click',()=>{const open=navLinks.classList.toggle('open');menuBtn.setAttribute('aria-expanded',String(open));menuBtn.textContent=open?'✕':'☰'});navLinks.querySelectorAll('a').forEach(a=>a.addEventListener('click',()=>{navLinks.classList.remove('open');menuBtn.setAttribute('aria-expanded','false');menuBtn.textContent='☰'}));document.getElementById('year').textContent=new Date().getFullYear();</script>
 </body>
 </html>
-'''
-
-(base / "index.html").write_text(html, encoding="utf-8")
-readme = """# Muhammad Awais — Portfolio
-
-A responsive, single-page portfolio website built with plain HTML, CSS and JavaScript.
-
-## Publish with GitHub Pages
-1. Upload `index.html` to the root of your GitHub Pages repository.
-2. If the repository is `alifsayawais.github.io`, the site should be available at `https://alifsayawais.github.io/`.
-3. In GitHub, open **Settings → Pages** and confirm Pages is deploying from the `main` branch and `/ (root)`.
-
-## Personalise before publishing
-- Add your LinkedIn profile URL: search for `id="linkedin-link"` in `index.html` and replace `href="#"`.
-- Optionally add a professional email address and a downloadable CV link.
-- Review project descriptions and dates for accuracy before making the site public.
-
-All content is editable in the single `index.html` file. No build tools or dependencies are required.
-"""
-(base / "README.md").write_text(readme, encoding="utf-8")
-zip_path = Path("/mnt/data/awais-embedded-portfolio.zip")
-with zipfile.ZipFile(zip_path, "w", zipfile.ZIP_DEFLATED) as z:
-    for p in base.rglob("*"):
-        z.write(p, p.relative_to(base.parent))
-print(f"Created: {base / 'index.html'}")
-print(f"Created: {zip_path}")
