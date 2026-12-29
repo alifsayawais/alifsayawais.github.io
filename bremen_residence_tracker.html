@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Bremen Residence Permit Tracker</title>
+  <meta name="description" content="Anonymous community waiting-time tracker for University of Bremen students applying for residence permits.">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root{font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;color:#172033;background:#f4f6fa;font-synthesis:none}
+    *{box-sizing:border-box}body{margin:0}header{background:#123d35;color:#fff;padding:34px 20px 30px}
+    .wrap{max-width:980px;margin:auto;padding:0 18px}.eyebrow{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:#b9ddd2;font-weight:700}
+    h1{font-size:clamp(26px,5vw,39px);line-height:1.12;margin:10px 0}header p{max-width:650px;color:#d9ebe5;line-height:1.55;margin:10px 0 0}
+    main{padding:24px 0 48px}.notice{background:#fff8e7;border:1px solid #f1dfae;border-radius:12px;padding:13px 15px;color:#664d12;font-size:13px;line-height:1.5;margin-bottom:18px}
+    .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:18px}.stat,.panel{background:#fff;border:1px solid #e5e9f0;border-radius:14px;box-shadow:0 2px 8px #15233a08}
+    .stat{padding:17px}.stat .label{font-size:12px;color:#687386}.stat .value{font-size:27px;font-weight:750;margin-top:7px}.stat small{display:block;color:#788396;margin-top:3px;font-size:11px}
+    .columns{display:grid;grid-template-columns: minmax(0, .9fr) minmax(0,1.1fr);gap:16px;align-items:start}.panel{padding:20px}.panel h2{font-size:18px;margin:0 0 6px}.sub{color:#6e7889;font-size:13px;line-height:1.45;margin:0 0 17px}
+    label{display:block;font-size:13px;font-weight:650;margin:13px 0 6px}input{width:100%;padding:11px 12px;border:1px solid #d6dce6;border-radius:9px;font:inherit;color:#172033;background:#fff}input:focus{outline:2px solid #a9d8c9;border-color:#36846f}
+    .hint{font-size:11px;color:#788396;margin-top:5px}.btn{border:0;border-radius:9px;background:#176b55;color:#fff;font-weight:700;padding:12px 16px;font:inherit;cursor:pointer;margin-top:16px;width:100%}.btn:disabled{opacity:.55;cursor:wait}
+    .secondary{background:#edf4f1;color:#176b55}.message{font-size:13px;margin-top:12px;line-height:1.45}.error{color:#b42318}.success{color:#176b55}
+    .toolbar{display:flex;gap:8px;align-items:center;margin:14px 0}.toolbar input{flex:1;min-width:0}.count{font-size:12px;color:#6e7889;white-space:nowrap}
+    .table-wrap{overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:12px;white-space:nowrap}th,td{text-align:left;padding:11px 9px;border-bottom:1px solid #edf0f4}th{color:#697487;font-weight:650;background:#fafbfd}td{color:#263247}.status{display:inline-block;padding:4px 7px;border-radius:20px;background:#edf4f1;color:#176b55;font-size:11px;font-weight:650}.empty{text-align:center;color:#788396;padding:24px 8px;font-size:13px}
+    footer{color:#7a8494;text-align:center;font-size:11px;padding:0 18px 28px;line-height:1.5}.config{font-size:12px;color:#8a5a00;margin-top:12px;display:none}
+    @media(max-width:760px){.grid{grid-template-columns:repeat(2,1fr)}.columns{grid-template-columns:1fr}.panel{padding:17px}}
+  </style>
+</head>
+<body>
+<header><div class="wrap">
+  <div class="eyebrow">Student community project · Bremen</div>
+  <h1>Residence Permit Waiting-Time Tracker</h1>
+  <p>How long are students at the University of Bremen waiting for their residence permit? Share your dates anonymously and help other students understand the current waiting times.</p>
+</div></header>
+<main class="wrap">
+  <div class="notice"><strong>Privacy:</strong> Submit dates only. Do not enter your name, email, passport number, application number, address or any other identifying information. This is a community-reported tracker, not an official service of the University of Bremen or Migrationsamt.</div>
+  <section class="grid" aria-label="Community statistics">
+    <div class="stat"><div class="label">Applications tracked</div><div class="value" id="total">—</div><small>Anonymous submissions</small></div>
+    <div class="stat"><div class="label">Avg. time to appointment</div><div class="value" id="avgAppointment">—</div><small>Application → appointment</small></div>
+    <div class="stat"><div class="label">Avg. time to residence card</div><div class="value" id="avgCard">—</div><small>Application → card received</small></div>
+    <div class="stat"><div class="label">Still waiting</div><div class="value" id="waiting">—</div><small>Card not yet received</small></div>
+  </section>
+  <div class="columns">
+    <section class="panel">
+      <h2>Add your timeline</h2><p class="sub">All dates are optional except the application date. Leave a date blank if it has not happened yet.</p>
+      <form id="entryForm">
+        <label for="applied">Application submitted date *</label><input id="applied" type="date" required>
+        <label for="appointment">Appointment date</label><input id="appointment" type="date">
+        <div class="hint">Enter the date of your appointment at Migrationsamt, not the date you booked it.</div>
+        <label for="card">Residence permit card received date</label><input id="card" type="date">
+        <button class="btn" id="submitBtn" type="submit">Submit anonymously</button>
+        <div class="message" id="formMessage" role="status"></div>
+      </form>
+      <div class="config" id="configMessage">Database is not configured yet. Follow the setup instructions included with this page.</div>
+    </section>
+    <section class="panel">
+      <h2>Community timelines</h2><p class="sub">Newest application dates first. Waiting times are calculated automatically.</p>
+      <div class="toolbar"><input id="search" type="search" placeholder="Filter by year (e.g. 2026)" aria-label="Filter by application year"><span class="count" id="shown">0 entries</span></div>
+      <div class="table-wrap"><table><thead><tr><th>Applied</th><th>Appointment</th><th>Card received</th><th>To appointment</th><th>To card</th><th>Status</th></tr></thead><tbody id="entries"><tr><td colspan="6" class="empty">Loading community entries…</td></tr></tbody></table></div>
+      <button class="btn secondary" id="refreshBtn" type="button">Refresh entries</button>
+    </section>
+  </div>
+</main>
+<footer>Waiting times are based only on voluntary community submissions. They are not official processing-time estimates. Please do not submit duplicate entries.</footer>
+<script>
+  // 1) Create a Supabase project, then paste its Project URL and anon/public key below.
+  // 2) Run the SQL supplied with this page in Supabase → SQL Editor.
+  const SUPABASE_URL = 'PASTE_YOUR_SUPABASE_PROJECT_URL_HERE';
+  const SUPABASE_ANON_KEY = 'PASTE_YOUR_SUPABASE_ANON_PUBLIC_KEY_HERE';
+  const configured = SUPABASE_URL.startsWith('https://') && !SUPABASE_URL.includes('PASTE_') && !SUPABASE_ANON_KEY.includes('PASTE_');
+  const db = configured && window.supabase ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
+  let allEntries = [];
+  const $ = id => document.getElementById(id);
+  const daysBetween = (a,b) => Math.round((new Date(b+'T00:00:00')-new Date(a+'T00:00:00'))/86400000);
+  const average = nums => nums.length ? Math.round(nums.reduce((a,b)=>a+b,0)/nums.length) : null;
+  const fmtDays = n => n === null ? '—' : `${n} days`;
+  const safeDate = s => s ? new Date(s+'T00:00:00').toLocaleDateString('en-GB') : '—';
+  function render(){
+    const completedAppointments = allEntries.filter(x=>x.appointment_date).map(x=>daysBetween(x.application_date,x.appointment_date)).filter(n=>n>=0);
+    const completedCards = allEntries.filter(x=>x.card_received_date).map(x=>daysBetween(x.application_date,x.card_received_date)).filter(n=>n>=0);
+    $('total').textContent=allEntries.length;
+    $('avgAppointment').textContent=fmtDays(average(completedAppointments));
+    $('avgCard').textContent=fmtDays(average(completedCards));
+    $('waiting').textContent=allEntries.filter(x=>!x.card_received_date).length;
+    const q=$('search').value.trim();
+    const rows=allEntries.filter(x=>!q || x.application_date.startsWith(q)).sort((a,b)=>b.application_date.localeCompare(a.application_date));
+    $('shown').textContent=`${rows.length} ${rows.length===1?'entry':'entries'}`;
+    const body=$('entries'); body.replaceChildren();
+    if(!rows.length){const tr=document.createElement('tr'),td=document.createElement('td');td.colSpan=6;td.className='empty';td.textContent='No entries yet. Be the first to add your timeline.';tr.append(td);body.append(tr);return;}
+    rows.forEach(x=>{
+      const tr=document.createElement('tr');
+      const vals=[safeDate(x.application_date),safeDate(x.appointment_date),safeDate(x.card_received_date),x.appointment_date?fmtDays(daysBetween(x.application_date,x.appointment_date)):'—',x.card_received_date?fmtDays(daysBetween(x.application_date,x.card_received_date)):'—'];
+      vals.forEach(v=>{const td=document.createElement('td');td.textContent=v;tr.append(td)});
+      const td=document.createElement('td'),span=document.createElement('span');span.className='status';span.textContent=x.card_received_date?'Card received':x.appointment_date?'Appointment received':'Waiting';td.append(span);tr.append(td);body.append(tr);
+    });
+  }
+  async function loadEntries(){
+    if(!db){$('configMessage').style.display='block';$('entries').innerHTML='<tr><td colspan="6" class="empty">Connect the database to show shared community entries.</td></tr>';return;}
+    $('entries').innerHTML='<tr><td colspan="6" class="empty">Loading…</td></tr>';
+    const {data,error}=await db.from('residence_permit_entries').select('application_date,appointment_date,card_received_date').order('application_date',{ascending:false}).limit(1000);
+    if(error){$('entries').innerHTML='<tr><td colspan="6" class="empty">Could not load entries. Check the Supabase setup and table permissions.</td></tr>';console.error(error);return;}
+    allEntries=data||[];render();
+  }
+  $('entryForm').addEventListener('submit',async e=>{
+    e.preventDefault();const applied=$('applied').value,appointment=$('appointment').value||null,card=$('card').value||null;
+    const msg=$('formMessage');msg.className='message';msg.textContent='';
+    if((appointment&&appointment<applied)||(card&&card<applied)||(appointment&&card&&card<appointment)){msg.classList.add('error');msg.textContent='Please check the dates. Appointment and card dates cannot be earlier than the application date, and the card date cannot be before the appointment.';return;}
+    if(!db){msg.classList.add('error');msg.textContent='The shared database has not been configured yet. See the setup instructions.';return;}
+    const btn=$('submitBtn');btn.disabled=true;btn.textContent='Submitting…';
+    const {error}=await db.from('residence_permit_entries').insert({application_date:applied,appointment_date:appointment,card_received_date:card});
+    btn.disabled=false;btn.textContent='Submit anonymously';
+    if(error){msg.classList.add('error');msg.textContent='Submission failed. Please try again later.';console.error(error);return;}
+    msg.classList.add('success');msg.textContent='Your anonymous timeline has been added. Thank you for helping other students!';
+    $('entryForm').reset();await loadEntries();
+  });
+  $('refreshBtn').addEventListener('click',loadEntries);$('search').addEventListener('input',render);
+  loadEntries();
+</script>
+</body>
+</html>
