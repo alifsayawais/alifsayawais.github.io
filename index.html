@@ -1,0 +1,12 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Hassan Abdal Drive</title><link rel="stylesheet" href="style.css"></head><body>
+<canvas id="c"></canvas>
+<div id="hud" class="panel"><b id="car"></b><div><span id="spd">0</span> km/h <span id="gear">N</span></div>
+<div>Fuel <meter id="fuel" min="0" max="100" low="20" optimum="90"></meter></div><div>Rs <span id="cash">0</span> <span id="clock"></span></div></div>
+<canvas id="map" class="panel" width="180" height="180"></canvas>
+<div id="goal" class="panel"></div><div id="toast" class="panel" hidden></div>
+<nav><button id="bMenu">Vehicle (V)</button><button id="bMis">Mission (M)</button><button id="bReset">Reset (R)</button><button id="bTime">Time (T)</button><button id="bRain">Rain (Y)</button><button id="bHorn">Horn (H)</button><button id="bMus">Music (N)</button></nav>
+<div id="touch"><div><button data-k="left">◀</button><button data-k="right">▶</button></div><div><button data-k="brake">■</button><button data-k="down">▼</button><button data-k="up">▲</button></div></div>
+<div id="menu"><h1>حسن ابدال<small>Hassan Abdal Drive</small></h1><p>Pick a ride. WASD or arrows to drive, Space for handbrake. Keep left.</p><div id="list"></div></div>
+<script type="module" src="game.js"></script></body></html>
