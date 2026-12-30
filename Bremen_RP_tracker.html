@@ -25,8 +25,13 @@
   .muted { color:#69766f; font-size:13px; line-height:1.45; margin:0 0 14px; }
   form { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; align-items:end; }
   label { display:block; font-size:13px; font-weight:700; margin-bottom:6px; }
-  input { width:100%; min-height:42px; padding:9px 10px; border:1px solid #cbd5d0; border-radius:7px; background:white; color:#202a35; font:inherit; }
-  input:focus { outline:2px solid #b6d9ca; border-color:#28765b; }
+  input, select { width:100%; min-height:42px; padding:9px 10px; border:1px solid #cbd5d0; border-radius:7px; background:white; color:#202a35; font:inherit; }
+  input:focus, select:focus { outline:2px solid #b6d9ca; border-color:#28765b; }
+  .field-help { color:#718078; font-size:11px; line-height:1.35; margin-top:5px; }
+  .analysis-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:10px; }
+  .analysis-item { background:#f8faf9; border:1px solid #edf0ee; border-radius:8px; padding:12px; }
+  .analysis-item strong { display:block; font-size:18px; margin-bottom:4px; }
+  .analysis-item span { color:#64716b; font-size:12px; }
   button { border:0; border-radius:7px; background:#176348; color:white; padding:11px 16px; min-height:42px; font-size:14px; font-weight:700; cursor:pointer; }
   button:disabled { opacity:.6; cursor:wait; }
   .submit-row { grid-column:1/-1; display:flex; align-items:center; gap:12px; flex-wrap:wrap; }
@@ -69,7 +74,7 @@
 
   <section class="panel">
     <h2>Add your dates</h2>
-    <p class="muted">Enter only the dates that apply. If you are still waiting, leave the later dates empty.</p>
+    <p class="muted">Enter only the dates that apply. If you are still waiting, leave the later dates empty. The current permit details are optional.</p>
     <form id="entryForm">
       <div>
         <label for="applied">Application submitted *</label>
@@ -82,6 +87,20 @@
       <div>
         <label for="card">Residence card received</label>
         <input id="card" type="date">
+      </div>
+      <div>
+        <label for="currentStatus">Current residence status (optional)</label>
+        <select id="currentStatus">
+          <option value="">Prefer not to say</option>
+          <option value="Residence permit">Valid residence permit</option>
+          <option value="Fiktionsbescheinigung">Fiktionsbescheinigung</option>
+          <option value="No valid permit">No valid residence permit</option>
+        </select>
+      </div>
+      <div id="expiryField" hidden>
+        <label for="expiryMonth">Permit expiry month</label>
+        <input id="expiryMonth" type="month">
+        <div class="field-help">Month and year only. Do not enter the exact expiry day.</div>
       </div>
       <div class="submit-row">
         <button id="submitBtn" type="submit">Add my dates</button>
@@ -100,14 +119,20 @@
     </div>
     <div class="table-scroll">
       <table>
-        <thead><tr><th>Applied</th><th>Appointment received</th><th>Card received</th><th>Time to appointment</th><th>Time to card</th><th>Status</th></tr></thead>
-        <tbody id="entries"><tr><td colspan="6" class="empty">Loading entries…</td></tr></tbody>
+        <thead><tr><th>Applied</th><th>Appointment received</th><th>Card received</th><th>Time to appointment</th><th>Time to card</th><th>Current status</th><th>Permit expiry</th><th>Progress</th></tr></thead>
+        <tbody id="entries"><tr><td colspan="8" class="empty">Loading entries…</td></tr></tbody>
       </table>
     </div>
   </section>
 
   <section class="panel">
-    <p class="privacy"><strong>Privacy:</strong> Do not enter your name, email, passport number, application number or address. This is a student-run community tracker, not an official University of Bremen or Migrationsamt service. Please submit only once.</p>
+    <h2>Waiting-time comparison</h2>
+    <p class="muted">Average time from application to appointment, grouped by the residence status selected by contributors. Groups with no appointment data show “—”.</p>
+    <div class="analysis-grid" id="statusAnalysis"><div class="analysis-item"><strong>—</strong><span>Loading comparison…</span></div></div>
+  </section>
+
+  <section class="panel">
+    <p class="privacy"><strong>Privacy:</strong> Do not enter your name, email, passport number, application number or address. Permit expiry is collected as month/year only, not the exact day. Entries are anonymous, but submitted information is stored in the shared tracker database and is visible to visitors. This is a student-run community tracker, not an official University of Bremen or Migrationsamt service. Please submit only once.</p>
   </section>
 </main>
 <footer>
@@ -137,16 +162,18 @@ function render() {
 
   const body = $('entries');
   body.replaceChildren();
+  renderStatusAnalysis();
   if (!allEntries.length) {
     const tr=document.createElement('tr'), td=document.createElement('td');
-    td.colSpan=6; td.className='empty'; td.textContent='No timelines yet. Be the first to add yours.';
+    td.colSpan=8; td.className='empty'; td.textContent='No timelines yet. Be the first to add yours.';
     tr.append(td); body.append(tr); return;
   }
   [...allEntries].sort((a,b)=>b.application_date.localeCompare(a.application_date)).forEach(x=>{
     const tr=document.createElement('tr');
     const values=[dateText(x.application_date),dateText(x.appointment_date),dateText(x.card_received_date),
       x.appointment_date?daysText(daysBetween(x.application_date,x.appointment_date)):'—',
-      x.card_received_date?daysText(daysBetween(x.application_date,x.card_received_date)):'—'];
+      x.card_received_date?daysText(daysBetween(x.application_date,x.card_received_date)):'—',
+      x.current_status || 'Not shared', x.current_status_expiry_month ? monthText(x.current_status_expiry_month) : '—'];
     values.forEach(value=>{const td=document.createElement('td');td.textContent=value;tr.append(td);});
     const td=document.createElement('td'), pill=document.createElement('span');
     pill.className='pill';
@@ -155,12 +182,36 @@ function render() {
   });
 }
 
+function monthText(value) {
+  if (!value) return '—';
+  const [year,month]=value.slice(0,7).split('-').map(Number);
+  return new Date(year,month-1,1).toLocaleDateString('en-GB',{month:'short',year:'numeric'});
+}
+
+function renderStatusAnalysis() {
+  const groups=['Residence permit','Fiktionsbescheinigung','No valid permit'];
+  const target=$('statusAnalysis'); target.replaceChildren();
+  groups.forEach(status=>{
+    const rows=allEntries.filter(x=>x.current_status===status && x.appointment_date)
+      .map(x=>daysBetween(x.application_date,x.appointment_date)).filter(n=>n>=0);
+    const item=document.createElement('div'); item.className='analysis-item';
+    const strong=document.createElement('strong'); strong.textContent=daysText(average(rows));
+    const span=document.createElement('span'); span.textContent=`${status} · ${rows.length} appointment${rows.length===1?'':'s'}`;
+    item.append(strong,span); target.append(item);
+  });
+  const missing=allEntries.filter(x=>!x.current_status).length;
+  const item=document.createElement('div'); item.className='analysis-item';
+  const strong=document.createElement('strong'); strong.textContent=missing;
+  const span=document.createElement('span'); span.textContent='Entries without status information';
+  item.append(strong,span); target.append(item);
+}
+
 async function loadEntries() {
   const {data,error}=await db.from('residence_permit_entries')
-    .select('application_date,appointment_date,card_received_date')
+    .select('application_date,appointment_date,card_received_date,current_status,current_status_expiry_month')
     .order('application_date',{ascending:false}).limit(1000);
   if(error) {
-    $('entries').innerHTML='<tr><td colspan="6" class="empty">Could not load entries. Please check the database connection.</td></tr>';
+    $('entries').innerHTML='<tr><td colspan="8" class="empty">Could not load entries. Please check the database connection.</td></tr>';
     console.error(error); return;
   }
   allEntries=data||[]; render();
@@ -171,6 +222,8 @@ $('entryForm').addEventListener('submit', async event=>{
   const application_date=$('applied').value;
   const appointment_date=$('appointment').value||null;
   const card_received_date=$('card').value||null;
+  const current_status=$('currentStatus').value||null;
+  const current_status_expiry_month=$('expiryMonth').value ? `${$('expiryMonth').value}-01` : null;
   const message=$('formMessage');
   message.className=''; message.textContent='';
   if((appointment_date&&appointment_date<application_date) ||
@@ -181,7 +234,7 @@ $('entryForm').addEventListener('submit', async event=>{
     return;
   }
   const button=$('submitBtn'); button.disabled=true; button.textContent='Submitting…';
-  const {error}=await db.from('residence_permit_entries').insert({application_date,appointment_date,card_received_date});
+  const {error}=await db.from('residence_permit_entries').insert({application_date,appointment_date,card_received_date,current_status,current_status_expiry_month});
   button.disabled=false; button.textContent='Add my dates';
   if(error) {
     message.className='error';
@@ -193,6 +246,11 @@ $('entryForm').addEventListener('submit', async event=>{
   await loadEntries();
 });
 
+$('currentStatus').addEventListener('change',()=>{
+  const showExpiry=['Residence permit','Fiktionsbescheinigung'].includes($('currentStatus').value);
+  $('expiryField').hidden=!showExpiry;
+  if(!showExpiry) $('expiryMonth').value='';
+});
 $('refreshBtn').addEventListener('click',loadEntries);
 loadEntries();
 window.setInterval(loadEntries,30000);
